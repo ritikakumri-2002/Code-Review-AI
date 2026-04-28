@@ -1,27 +1,22 @@
-# Workspace
+# CodeLens
 
-## Overview
-
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+AI-powered code review system. Paste or upload code, get an instant quality score, security analysis, and actionable issues.
 
 ## Stack
+- Frontend: React + Vite (`artifacts/codelens`) — dark developer theme, Inter / JetBrains Mono, framer-motion
+- Backend: Express on Node 24 (`artifacts/api-server`) — uses built-in `node:sqlite` (DB at `artifacts/api-server/.data/codelens.sqlite`)
+- AI: Replit OpenAI integration (gpt-5.4, JSON mode) wired through `artifacts/api-server/src/lib/openai.ts` + `lib/aiReview.ts`
+- API contract: OpenAPI in `lib/api-spec/openapi.yaml`; codegen produces `@workspace/api-client-react` (TanStack Query hooks) and `@workspace/api-zod`
 
-- **Monorepo tool**: pnpm workspaces
-- **Node.js version**: 24
-- **Package manager**: pnpm
-- **TypeScript version**: 5.9
-- **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
-- **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+## Pages
+- `/` Dashboard — stats cards + recent reviews
+- `/new-review` Create form — file upload w/ language auto-detect
+- `/review/:id` Detail — score gauge, dimension bars, summary, sortable issues, syntax-highlighted code
 
-## Key Commands
+## Endpoints (under `/api`)
+- `GET /reviews`, `GET /reviews/:id`, `POST /reviews` (runs AI synchronously), `DELETE /reviews/:id`
+- `GET /reviews/stats`, `GET /healthz`
 
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- `pnpm --filter @workspace/api-server run dev` — run API server locally
-
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+## Notes
+- We use `node:sqlite` (Node 24 built-in) instead of `better-sqlite3` to avoid native compilation.
+- Free tier: only Replit native integrations (Auth, Database, AI) and a single artifact set.

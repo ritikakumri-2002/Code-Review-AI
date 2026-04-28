@@ -3,20 +3,21 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: CodeLens API - AI-powered code review system
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: reviews
+    description: Code review operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +25,86 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /reviews:
+    get:
+      operationId: listReviews
+      tags: [reviews]
+      summary: List all code reviews (newest first)
+      responses:
+        "200":
+          description: Array of reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CodeReview"
+    post:
+      operationId: createReview
+      tags: [reviews]
+      summary: Create a new code review and run AI analysis synchronously
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewInput"
+      responses:
+        "200":
+          description: Created review (analysis may still be processing)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeReview"
+  /reviews/stats:
+    get:
+      operationId: getReviewStats
+      tags: [reviews]
+      summary: Aggregate stats for the dashboard
+      responses:
+        "200":
+          description: Aggregate stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewStats"
+  /reviews/{id}:
+    get:
+      operationId: getReview
+      tags: [reviews]
+      summary: Get a single review by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: A single review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeReview"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteReview
+      tags: [reviews]
+      summary: Delete a review
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
 components:
   schemas:
     HealthStatus:
@@ -31,6 +112,155 @@ components:
       properties:
         status:
           type: string
+      required: [status]
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required: [message]
+    Language:
+      type: string
+      enum:
+        - javascript
+        - typescript
+        - python
+        - java
+        - csharp
+        - go
+        - rust
+        - ruby
+        - php
+        - swift
+        - kotlin
+        - other
+    ReviewStatus:
+      type: string
+      enum: [pending, reviewing, completed, failed]
+    IssueSeverity:
+      type: string
+      enum: [critical, warning, info, suggestion]
+    IssueCategory:
+      type: string
+      enum:
+        - bug
+        - security
+        - performance
+        - style
+        - best_practice
+        - readability
+        - error_handling
+    Issue:
+      type: object
+      properties:
+        severity:
+          $ref: "#/components/schemas/IssueSeverity"
+        category:
+          $ref: "#/components/schemas/IssueCategory"
+        title:
+          type: string
+        description:
+          type: string
+        line_number:
+          type: integer
+        suggestion:
+          type: string
+      required: [severity, category, title, description, line_number, suggestion]
+    Metrics:
+      type: object
+      properties:
+        readability:
+          type: integer
+        security:
+          type: integer
+        performance:
+          type: integer
+        maintainability:
+          type: integer
+        best_practices:
+          type: integer
+      required: [readability, security, performance, maintainability, best_practices]
+    CodeReview:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        language:
+          $ref: "#/components/schemas/Language"
+        code_snippet:
+          type: string
+        status:
+          $ref: "#/components/schemas/ReviewStatus"
+        overall_score:
+          type: integer
+          nullable: true
+        summary:
+          type: string
+          nullable: true
+        issues:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/Issue"
+        metrics:
+          allOf:
+            - $ref: "#/components/schemas/Metrics"
+          nullable: true
+        error_message:
+          type: string
+          nullable: true
+        created_date:
+          type: string
+          format: date-time
       required:
+        - id
+        - title
+        - language
+        - code_snippet
         - status
-
+        - created_date
+    CreateReviewInput:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        language:
+          $ref: "#/components/schemas/Language"
+        code_snippet:
+          type: string
+          minLength: 1
+      required: [title, language, code_snippet]
+    SeverityBreakdown:
+      type: object
+      properties:
+        critical:
+          type: integer
+        warning:
+          type: integer
+        info:
+          type: integer
+        suggestion:
+          type: integer
+      required: [critical, warning, info, suggestion]
+    ReviewStats:
+      type: object
+      properties:
+        total_reviews:
+          type: integer
+        average_score:
+          type: integer
+        total_issues:
+          type: integer
+        critical_issues:
+          type: integer
+        severity_breakdown:
+          $ref: "#/components/schemas/SeverityBreakdown"
+      required:
+        - total_reviews
+        - average_score
+        - total_issues
+        - critical_issues
+        - severity_breakdown

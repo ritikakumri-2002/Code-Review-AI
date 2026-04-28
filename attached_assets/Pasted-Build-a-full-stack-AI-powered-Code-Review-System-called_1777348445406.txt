@@ -1,0 +1,154 @@
+Build a full-stack AI-powered Code Review System called "CodeLens" 
+with the following specifications:
+
+---
+
+## TECH STACK
+- React + Vite
+- Tailwind CSS
+- Framer Motion (animations)
+- React Router DOM (routing)
+- React Query (data fetching)
+- Lucide React (icons)
+- Any LLM API (OpenAI / Gemini / Claude)
+
+---
+
+## THEME & DESIGN
+- Dark developer theme
+- Background: deep navy (#0a0e1a)
+- Primary accent: green (#22c55e) 
+- Warning: amber (#f59e0b)
+- Critical/Error: red (#ef4444)
+- Info: blue (#38bdf8)
+- Fonts: Inter (UI), JetBrains Mono (code)
+- Fully mobile responsive with sidebar navigation
+
+---
+
+## DATABASE SCHEMA
+Create a "CodeReview" entity/table with:
+- id (auto)
+- title (string)
+- language (enum: javascript, typescript, python, java, 
+  csharp, go, rust, ruby, php, swift, kotlin, other)
+- code_snippet (text)
+- status (enum: pending, reviewing, completed, failed)
+- overall_score (number 0-100)
+- summary (string - AI generated)
+- issues (JSON array - AI generated)
+- metrics (JSON object - AI generated)
+- created_date (auto)
+
+---
+
+## PAGES
+
+### 1. Dashboard Page ("/")
+- Top stats bar with 4 cards:
+  * Total Reviews
+  * Average Score
+  * Total Issues Found
+  * Critical Issues Count
+- List of all past reviews as cards showing:
+  * Animated circular score ring (green/amber/red)
+  * Review title
+  * Status badge (pending/reviewing/completed/failed)
+  * Language tag
+  * Date created
+  * Issue count
+- Empty state with CTA button when no reviews exist
+- "New Review" button in header
+
+### 2. New Review Page ("/new-review")
+- Form with:
+  * Title input
+  * Language dropdown selector
+  * Large code textarea (monospace font)
+  * File upload button (auto-reads file content + 
+    auto-detects language from extension)
+  * Line count display
+- "Analyze with AI" submit button
+- On submit:
+  1. Save record to DB with status "reviewing"
+  2. Call LLM API with the code
+  3. Parse AI response
+  4. Update record with results + status "completed"
+  5. Redirect to Review Detail page
+
+### 3. Review Detail Page ("/review/:id")
+- Back button to dashboard
+- Header: title, language, date, status badge
+- 3-column info panel:
+  * Animated circular score gauge (large, 120px)
+  * 5 animated metric progress bars
+  * Summary text + issue count breakdown by severity
+- Issues list (sorted: critical → warning → info → suggestion):
+  * Each issue is an expandable accordion card
+  * Color-coded severity dot + badge
+  * Category badge (bug/security/performance/etc)
+  * Line number reference
+  * Expandable: description + fix suggestion
+- Full source code display with line numbers + copy button
+
+---
+
+## AI ANALYSIS
+When user submits code, call LLM with this prompt structure:
+
+"You are an expert code reviewer. Analyze the following 
+{language} code and return a JSON response with:
+- overall_score: number 0-100
+- summary: 2-3 sentence overview
+- issues: array of {
+    severity: critical|warning|info|suggestion,
+    category: bug|security|performance|style|
+              best_practice|readability|error_handling,
+    title: string,
+    description: string,
+    line_number: number,
+    suggestion: string
+  }
+- metrics: {
+    readability: 0-100,
+    security: 0-100,
+    performance: 0-100,
+    maintainability: 0-100,
+    best_practices: 0-100
+  }"
+
+---
+
+## COMPONENTS TO BUILD
+
+1. Sidebar - fixed left nav with logo, nav links, mobile hamburger
+2. AppLayout - wraps all pages with sidebar + main content area
+3. StatCard - stat display card with icon, value, label, color
+4. ReviewCard - clickable review list item with score ring
+5. ScoreGauge - animated SVG circular score ring (large)
+6. MetricBar - animated horizontal progress bar with label
+7. IssueItem - expandable accordion issue card with severity colors
+8. CodeBlock - code display with line numbers + copy button
+
+---
+
+## KEY FEATURES
+- Paste code OR upload a file (auto language detection)
+- AI scores code on 5 quality dimensions
+- Issues sorted by severity (critical first)
+- Expandable issues with fix suggestions
+- Animated score ring on review detail load
+- Animated metric bars on load
+- Copy button on code blocks
+- Mobile responsive sidebar with overlay
+- Loading skeletons while data fetches
+- Empty state on dashboard
+
+---
+
+## COLOR CODING
+- Score >= 80 → green (good)
+- Score 50-79 → amber (needs work)  
+- Score < 50  → red (critical)
+- Severity: critical=red, warning=amber, 
+  info=blue, suggestion=green
